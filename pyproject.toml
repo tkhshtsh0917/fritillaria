@@ -1,0 +1,59 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fritillaria"
+version = "0.1.0.dev0"
+description = "Turn Excel and Word forms into searchable text, with the values a person sees on screen"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE.md"]
+requires-python = ">=3.11"
+dependencies = ["pypdfium2>=5,<6"]
+
+[project.scripts]
+fritillaria = "fritillaria.cli:main"
+
+[project.urls]
+Repository = "https://github.com/tkhshtsh0917/fritillaria"
+
+[dependency-groups]
+dev = [
+  "pytest>=9,<10",
+  "python-docx>=1.1,<2",
+  "xlsxwriter>=3.2,<4",
+  "ruff>=0.14",
+  "mypy>=1.18",
+  "pre-commit>=4",
+  "build>=1,<2",
+  "setuptools>=77.0.3",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["fritillaria*"]
+
+[tool.setuptools.package-data]
+fritillaria = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP"]
+
+[tool.mypy]
+files = ["src/fritillaria", "tests", "scripts"]
+check_untyped_defs = true
+disallow_untyped_defs = true
+no_implicit_optional = true
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+module = ["docx.*", "pypdfium2.*", "xlsxwriter.*"]
+ignore_missing_imports = true
