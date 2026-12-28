@@ -10,6 +10,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from fritillaria.fonts import font_settings
+
 AS_SHOWN_CSV = "csv:Text - txt - csv (StarCalc):44,34,76,1,,0,false,true,true,false,false,-1"
 """Every sheet as UTF-8 CSV. The third ``true`` writes values as displayed; ``-1`` exports all sheets."""
 
@@ -46,9 +48,9 @@ def find_binary() -> str:
     return found
 
 
-def _run(command: list[str], timeout: float) -> str:
+def _run(command: list[str], timeout: float, settings: dict[str, str]) -> str:
     """Run a command and stop the whole process group on timeout; ``soffice`` starts a child of its own."""
-    env = dict(os.environ)
+    env = {**os.environ, **settings}
 
     # In the C locale LibreOffice cannot write file names with non-ASCII sheet names.
     if sys.platform != "darwin":
@@ -86,9 +88,13 @@ def convert(source: Path, target: str, folder: Path, timeout: float = 180) -> li
         user.mkdir()
         (user / "registrymodifications.xcu").write_text(PROFILE_SETTINGS, encoding="utf-8")
         command = [find_binary(), f"-env:UserInstallation={Path(profile).as_uri()}", "--headless", "--norestore"]
-        log = _run([*command, "--convert-to", target, "--outdir", str(folder), str(source)], timeout)
 
-    files = sorted(p for p in folder.iterdir() if p.is_file())
+        # Only a PDF is drawn with fonts, and looking through all of them takes time.
+        settings = font_settings(Path(profile)) if target == "pdf" else {}
+        log = _run([*command, "--convert-to", target, "--outdir", str(folder), str(source)], timeout, settings)
+
+    # A run that breaks off leaves a lock file and a half-written file with other endings.
+    files = sorted(p for p in folder.iterdir() if p.suffix == "." + target.split(":")[0])
 
     if not files:
         raise ConversionError(f"LibreOffice wrote nothing: {log.strip()[-300:]}")

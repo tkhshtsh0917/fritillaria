@@ -89,6 +89,7 @@ The lead over PDF holds with both searches. The lead over ExStruct holds with BM
 | --- | --- |
 | Hidden sheets, rows and columns | Left out, and announced in `notices` |
 | Values hidden by a `;;;` number format | Left out |
+| Text of a Word file that its PDF lacks: cut off by a cell or a shape, or without a font | Missing, and the letters are counted in `notices` |
 | Document properties such as the author | Left out |
 | Comments | In `Sheet.comments`; in Markdown only with `comments=True` |
 

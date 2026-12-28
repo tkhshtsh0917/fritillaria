@@ -7,7 +7,9 @@ from pathlib import Path
 
 import docx
 import pytest
+from docx.enum.table import WD_ROW_HEIGHT_RULE
 from docx.oxml import parse_xml
+from docx.shared import Pt
 
 import fritillaria
 from fritillaria.revisions import accept_revisions
@@ -43,6 +45,31 @@ def test_new_wording_replaces_old(soffice: str, tmp_path: Path) -> None:
     assert "納期 2027/1/1" in document.pages[0]
     assert "2026/12/27" not in document.pages[0]
     assert document.notices == ["2 tracked change(s) accepted"]
+
+
+def test_text_that_a_cell_cuts_off_is_announced(soffice: str, tmp_path: Path) -> None:
+    document = docx.Document()
+    row = document.add_table(rows=1, cols=1).rows[0]
+    row.height, row.height_rule = Pt(16), WD_ROW_HEIGHT_RULE.EXACTLY
+    row.cells[0].text = "見える行"
+    row.cells[0].add_paragraph("隠れた行")
+    document.save(str(tmp_path / "a.docx"))
+    read = fritillaria.read(tmp_path / "a.docx")
+
+    assert "見える行" in read.pages[0]
+    assert "隠れた行" not in read.pages[0]
+    assert read.notices == ["4 letter(s) missing from the pages: cut off by the layout, or without a font"]
+
+
+def test_hidden_text_is_not_missed(soffice: str, tmp_path: Path) -> None:
+    document = docx.Document()
+    paragraph = document.add_paragraph("見える文")
+    paragraph.add_run("隠し文字").font.hidden = True
+    document.save(str(tmp_path / "a.docx"))
+    read = fritillaria.read(tmp_path / "a.docx")
+
+    assert read.pages == ["見える文"]
+    assert read.notices == []
 
 
 def test_outline_of_a_drawing_is_not_a_tracked_change(tmp_path: Path) -> None:
